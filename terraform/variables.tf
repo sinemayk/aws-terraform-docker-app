@@ -49,3 +49,27 @@ variable "app_version" {
   type        = string
   default     = "1.0.0"
 }
+
+variable "asg_min_size" {
+  description = "Minimum number of instances in the Auto Scaling group"
+  type        = number
+  default     = 2
+}
+
+variable "asg_desired_capacity" {
+  description = "Initial desired number of instances in the Auto Scaling group"
+  type        = number
+  default     = 2
+}
+
+variable "asg_max_size" {
+  description = "Maximum number of instances in the Auto Scaling group"
+  type        = number
+  default     = 4
+}
+
+variable "cpu_target_value" {
+  description = "Target average CPU utilization (%) for the scaling policy"
+  type        = number
+  default     = 50
+}
