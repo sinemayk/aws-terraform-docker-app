@@ -18,17 +18,17 @@ output "private_subnet_ids" {
   value       = aws_subnet.private[*].id
 }
 
-output "instance_id" {
-  description = "ID of the EC2 instance"
-  value       = aws_instance.app.id
-}
-
-output "instance_public_ip" {
-  description = "Public IP address of the EC2 instance"
-  value       = aws_instance.app.public_ip
+output "alb_dns_name" {
+  description = "DNS name of the Application Load Balancer"
+  value       = aws_lb.main.dns_name
 }
 
 output "app_url" {
   description = "URL of the application"
-  value       = "http://${aws_instance.app.public_ip}"
+  value       = "http://${aws_lb.main.dns_name}"
+}
+
+output "autoscaling_group_name" {
+  description = "Name of the Auto Scaling group"
+  value       = aws_autoscaling_group.app.name
 }
