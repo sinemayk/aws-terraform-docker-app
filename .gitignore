@@ -17,3 +17,4 @@ crash.log
 .DS_Store
 .vscode/
 .idea/
+Dockerfile_old

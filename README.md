@@ -5,7 +5,7 @@ A small Flask API packaged with Docker and (in the next steps) deployed to AWS w
 ## Project status
 
 - [x] Day 1: Flask API and Dockerfile
-- [ ] Day 2: docker-compose and image optimization
+- [x] Day 2: docker-compose, PostgreSQL and image optimization
 - [ ] Day 3+: Terraform (VPC, EC2, ALB, Auto Scaling, RDS) and CI/CD
 
 ## Endpoints
@@ -14,6 +14,7 @@ A small Flask API packaged with Docker and (in the next steps) deployed to AWS w
 |--------|-----------|-------------------------------------|
 | GET    | `/`       | Returns a greeting and app metadata |
 | GET    | `/health` | Health check, returns `{"status":"ok"}` |
+| GET    | `/db-check` | Connects to PostgreSQL and returns its version |
 
 ## Run locally (without Docker)
 
@@ -41,3 +42,31 @@ Stop and remove the container:
 ```bash
 docker stop flask-app && docker rm flask-app
 ```
+## Run with Docker Compose (app + PostgreSQL)
+
+```bash
+cp .env.example .env              # then edit .env and set DB_PASSWORD
+docker compose up -d --build
+curl http://localhost:5000/health
+curl http://localhost:5000/db-check
+```
+
+Stop everything (add `-v` to also delete the database volume):
+
+```bash
+docker compose down
+```
+
+## Configuration
+
+The app is configured with environment variables:
+
+| Variable      | Default | Description              |
+|---------------|---------|--------------------------|
+| `APP_VERSION` | `1.0.0` | Version shown on `/`     |
+| `PORT`        | `5000`  | Port for `python app.py` |
+| `DB_HOST`     | unset   | PostgreSQL host          |
+| `DB_PORT`     | `5432`  | PostgreSQL port          |
+| `DB_NAME`     | unset   | Database name            |
+| `DB_USER`     | unset   | Database user            |
+| `DB_PASSWORD` | unset   | Database password        |

@@ -1,23 +1,33 @@
-FROM python:3.12-slim 
-# temel imaj 
+# ---- Stage 1: build dependencies ----
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+# --prefix=/install: paketleri ayrı bir klasöre kurar, böylece tek COPY ile taşıyabiliriz.
+
+# ---- Stage 2: final runtime image ----
+FROM python:3.12-slim
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-# ilki gereksiz .pyc dosyalarının oluşmasını engeller, 
-# ikincisi logların anında görünmesini sağlar.
+
 WORKDIR /app
-# çalışma dizinini /app olarak ayarlıyoruz.
-COPY requirements.txt .
-# bagimlilik listesini konteynere kopyalıyoruz.
-RUN pip install --no-cache-dir -r requirements.txt
-# bagimliliklari yukluyoruz. 
-# --no-cache-dir pip'in cache kullanmasını engeller, böylece imaj boyutu küçülür.
+
+COPY --from=builder /install /usr/local
 COPY . .
-# uygulama dosyalarını konteynere kopyalıyoruz.
+
 RUN useradd --create-home appuser
 USER appuser
-# güvenlik icin kendi kullanıcı hesabımızı oluşturuyoruz ve root yerine bu kullanıcı ile çalışıyoruz.
+
 EXPOSE 5000
-# konteynerin 5000 portunu dış dünyaya açıyoruz. Flask varsayılan olarak 5000 portunu kullanır.
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=2)"
+
+# Docker'ın konteynerin sağlıklı olup olmadığını düzenli sorgulamasını sağlar. 
+# slim imajda curl yok, bu yüzden Python'un kendi kütüphanesini kullanıyoruz. 
+# Cevap gelmezse veya hata dönerse konteyner unhealthy işaretlenir.
+# docker ps'te "(healthy)" yazısını göreceksin. 
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:app"]
-# Konteyner başlatıldığında gunicorn ile Flask uygulamasını çalıştırıyoruz.
-# app:app ifadesi, app.py dosyasındaki app nesnesini ifade eder.
