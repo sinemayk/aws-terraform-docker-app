@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euxo pipefail
+
+# Install and start Docker (Amazon Linux 2023)
+dnf install -y docker
+systemctl enable --now docker
+
+# Run the application container: host port 80 -> container port 5000
+docker run -d \
+  --name flask-app \
+  --restart unless-stopped \
+  -p 80:5000 \
+  -e APP_VERSION=${app_version} \
+  ${docker_image}
