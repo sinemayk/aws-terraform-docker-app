@@ -1,0 +1,6 @@
+# Copy to backend.hcl and replace the bucket name (backend.hcl is git-ignored).
+bucket       = "tfstate-123456789012-us-east-1"
+key          = "aws-terraform-docker-app/dev/terraform.tfstate"
+region       = "us-east-1"
+encrypt      = true
+use_lockfile = true
