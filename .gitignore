@@ -10,6 +10,7 @@ venv/
 *.tfstate.*
 *.tfvars
 crash.log
+backend.hcl
 
 # Secrets and local files
 .env
