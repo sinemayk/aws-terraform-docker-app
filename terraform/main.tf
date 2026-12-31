@@ -1,93 +1,40 @@
-data "aws_availability_zones" "available" {
-  state = "available"
-}
-
 locals {
   name_prefix = "${var.project_name}-${var.environment}"
-  azs         = slice(data.aws_availability_zones.available.names, 0, length(var.public_subnet_cidrs))
 }
 
-# ---------- VPC ----------
-resource "aws_vpc" "main" {
-  cidr_block           = var.vpc_cidr
-  enable_dns_support   = true
-  enable_dns_hostnames = true
+module "vpc" {
+  source = "./modules/vpc"
 
-  tags = {
-    Name = "${local.name_prefix}-vpc"
-  }
+  name_prefix          = local.name_prefix
+  vpc_cidr             = var.vpc_cidr
+  public_subnet_cidrs  = var.public_subnet_cidrs
+  private_subnet_cidrs = var.private_subnet_cidrs
 }
 
-# ---------- Internet Gateway ----------
-resource "aws_internet_gateway" "main" {
-  vpc_id = aws_vpc.main.id
+module "alb" {
+  source = "./modules/alb"
 
-  tags = {
-    Name = "${local.name_prefix}-igw"
-  }
+  name_prefix       = local.name_prefix
+  vpc_id            = module.vpc.vpc_id
+  vpc_cidr          = module.vpc.vpc_cidr
+  public_subnet_ids = module.vpc.public_subnet_ids
 }
 
-# ---------- Subnets ----------
-resource "aws_subnet" "public" {
-  count = length(var.public_subnet_cidrs)
+module "compute" {
+  source = "./modules/compute"
 
-  vpc_id                  = aws_vpc.main.id
-  cidr_block              = var.public_subnet_cidrs[count.index]
-  availability_zone       = local.azs[count.index]
-  map_public_ip_on_launch = true
-
-  tags = {
-    Name = "${local.name_prefix}-public-${count.index + 1}"
-    Tier = "public"
-  }
-}
-
-resource "aws_subnet" "private" {
-  count = length(var.private_subnet_cidrs)
-
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = var.private_subnet_cidrs[count.index]
-  availability_zone = local.azs[count.index]
-
-  tags = {
-    Name = "${local.name_prefix}-private-${count.index + 1}"
-    Tier = "private"
-  }
-}
-
-# ---------- Route tables ----------
-resource "aws_route_table" "public" {
-  vpc_id = aws_vpc.main.id
-
-  route {
-    cidr_block = "0.0.0.0/0"
-    gateway_id = aws_internet_gateway.main.id
-  }
-
-  tags = {
-    Name = "${local.name_prefix}-public-rt"
-  }
-}
-
-resource "aws_route_table_association" "public" {
-  count = length(aws_subnet.public)
-
-  subnet_id      = aws_subnet.public[count.index].id
-  route_table_id = aws_route_table.public.id
-}
-
-# Private route table has only the implicit "local" route (no internet access).
-resource "aws_route_table" "private" {
-  vpc_id = aws_vpc.main.id
-
-  tags = {
-    Name = "${local.name_prefix}-private-rt"
-  }
-}
-
-resource "aws_route_table_association" "private" {
-  count = length(aws_subnet.private)
-
-  subnet_id      = aws_subnet.private[count.index].id
-  route_table_id = aws_route_table.private.id
+  name_prefix           = local.name_prefix
+  project_name          = var.project_name
+  environment           = var.environment
+  vpc_id                = module.vpc.vpc_id
+  subnet_ids            = module.vpc.public_subnet_ids
+  alb_security_group_id = module.alb.security_group_id
+  target_group_arn      = module.alb.target_group_arn
+  instance_type         = var.instance_type
+  docker_image          = var.docker_image
+  app_version           = var.app_version
+  asg_min_size          = var.asg_min_size
+  asg_desired_capacity  = var.asg_desired_capacity
+  asg_max_size          = var.asg_max_size
+  cpu_target_value      = var.cpu_target_value
 }
