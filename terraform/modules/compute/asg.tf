@@ -1,6 +1,6 @@
 # ---------- Launch template ----------
 resource "aws_launch_template" "app" {
-  name_prefix   = "${local.name_prefix}-lt-"
+  name_prefix   = "${var.name_prefix}-lt-"
   image_id      = data.aws_ami.al2023.id
   instance_type = var.instance_type
 
@@ -46,12 +46,12 @@ resource "aws_launch_template" "app" {
 
 # ---------- Auto Scaling group ----------
 resource "aws_autoscaling_group" "app" {
-  name                = "${local.name_prefix}-asg"
+  name                = "${var.name_prefix}-asg"
   min_size            = var.asg_min_size
   max_size            = var.asg_max_size
   desired_capacity    = var.asg_desired_capacity
-  vpc_zone_identifier = aws_subnet.public[*].id
-  target_group_arns   = [aws_lb_target_group.app.arn]
+  vpc_zone_identifier = var.subnet_ids
+  target_group_arns   = [var.target_group_arn]
 
   health_check_type         = "ELB"
   health_check_grace_period = 120
@@ -71,7 +71,7 @@ resource "aws_autoscaling_group" "app" {
 
   tag {
     key                 = "Name"
-    value               = "${local.name_prefix}-app"
+    value               = "${var.name_prefix}-app"
     propagate_at_launch = true
   }
 
@@ -82,7 +82,7 @@ resource "aws_autoscaling_group" "app" {
 
 # ---------- Target tracking scaling policy ----------
 resource "aws_autoscaling_policy" "cpu_target" {
-  name                   = "${local.name_prefix}-cpu-target"
+  name                   = "${var.name_prefix}-cpu-target"
   autoscaling_group_name = aws_autoscaling_group.app.name
   policy_type            = "TargetTrackingScaling"
 
