@@ -9,6 +9,7 @@ venv/
 *.tfstate
 *.tfstate.*
 *.tfvars
+terraform-provider-*
 crash.log
 backend.hcl
 
@@ -19,3 +20,10 @@ backend.hcl
 .vscode/
 .idea/
 Dockerfile_old
+
+# Local provider binaries (can be hundreds of MB)
+**/windows_amd64/
+**/linux_amd64/
+**/darwin_amd64/
+**/darwin_arm64/
+*.exe
