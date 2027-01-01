@@ -6,3 +6,5 @@ venv/
 .gitignore
 Dockerfile
 .dockerignore
+.env
+.env.*
